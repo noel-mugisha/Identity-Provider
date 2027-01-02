@@ -3,6 +3,7 @@ package com.noel.springsecurity.utils;
 import com.noel.springsecurity.entities.User;
 import com.noel.springsecurity.enums.ERole;
 import com.noel.springsecurity.repositories.IUserRepository;
+import java.util.Optional;
 import lombok.RequiredArgsConstructor;
 import lombok.extern.slf4j.Slf4j;
 import org.springframework.beans.factory.annotation.Value;
@@ -10,8 +11,6 @@ import org.springframework.boot.CommandLineRunner;
 import org.springframework.security.crypto.password.PasswordEncoder;
 import org.springframework.stereotype.Component;
 import org.springframework.transaction.annotation.Transactional;
-
-import java.util.Optional;
 
 @Component
 @RequiredArgsConstructor

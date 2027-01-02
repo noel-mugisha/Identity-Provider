@@ -1,23 +1,26 @@
 package com.noel.springsecurity.validation;
 
+import static org.assertj.core.api.Assertions.assertThat;
+import static org.mockito.ArgumentMatchers.any;
+import static org.mockito.Mockito.verify;
+import static org.mockito.Mockito.when;
+
 import jakarta.validation.ConstraintValidatorContext;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.extension.ExtendWith;
 import org.mockito.Mock;
 import org.mockito.junit.jupiter.MockitoExtension;
 
-import static org.assertj.core.api.Assertions.assertThat;
-import static org.mockito.ArgumentMatchers.any;
-import static org.mockito.Mockito.verify;
-import static org.mockito.Mockito.when;
-
 @ExtendWith(MockitoExtension.class)
 class PasswordValidatorTest {
 
     private final PasswordValidator validator = new PasswordValidator();
 
-    @Mock private ConstraintValidatorContext context;
-    @Mock private ConstraintValidatorContext.ConstraintViolationBuilder violationBuilder;
+    @Mock
+    private ConstraintValidatorContext context;
+
+    @Mock
+    private ConstraintValidatorContext.ConstraintViolationBuilder violationBuilder;
 
     @Test
     void isValid_acceptsNull_becauseNotBlankHandlesThatCase() {
@@ -60,10 +63,10 @@ class PasswordValidatorTest {
         validator.isValid("short", context); // fails length, digit, uppercase, AND special char
 
         verify(context).disableDefaultConstraintViolation();
-        verify(context).buildConstraintViolationWithTemplate(
-                "Password must be at least 8 characters long, must contain at least one number, " +
-                        "must contain at least one uppercase letter, must contain at least one special character"
-        );
+        verify(context)
+                .buildConstraintViolationWithTemplate(
+                        "Password must be at least 8 characters long, must contain at least one number, "
+                                + "must contain at least one uppercase letter, must contain at least one special character");
     }
 
     private void stubViolationBuilder() {

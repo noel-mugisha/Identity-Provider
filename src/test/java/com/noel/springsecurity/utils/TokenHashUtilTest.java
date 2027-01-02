@@ -1,21 +1,19 @@
 package com.noel.springsecurity.utils;
 
-import org.junit.jupiter.api.Test;
-
 import static org.assertj.core.api.Assertions.assertThat;
+
+import org.junit.jupiter.api.Test;
 
 class TokenHashUtilTest {
 
     @Test
     void hashToken_isDeterministic_sameInputAlwaysProducesSameHash() {
-        assertThat(TokenHashUtil.hashToken("my-raw-token"))
-                .isEqualTo(TokenHashUtil.hashToken("my-raw-token"));
+        assertThat(TokenHashUtil.hashToken("my-raw-token")).isEqualTo(TokenHashUtil.hashToken("my-raw-token"));
     }
 
     @Test
     void hashToken_differentInputsProduceDifferentHashes() {
-        assertThat(TokenHashUtil.hashToken("token-a"))
-                .isNotEqualTo(TokenHashUtil.hashToken("token-b"));
+        assertThat(TokenHashUtil.hashToken("token-a")).isNotEqualTo(TokenHashUtil.hashToken("token-b"));
     }
 
     @Test

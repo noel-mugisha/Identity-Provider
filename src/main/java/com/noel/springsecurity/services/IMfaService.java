@@ -1,7 +1,6 @@
 package com.noel.springsecurity.services;
 
 import com.noel.springsecurity.entities.User;
-
 import java.util.List;
 
 public interface IMfaService {

@@ -28,9 +28,7 @@ public class AuthController {
     @PostMapping("/send-otp")
     public ResponseEntity<ApiMessageResponse> sendOtp(@Valid @RequestBody OtpRequest request) {
         authService.sendRegistrationOtp(request.email());
-        return ResponseEntity.ok(new ApiMessageResponse(
-                "OTP sent successfully. Please check your email."
-        ));
+        return ResponseEntity.ok(new ApiMessageResponse("OTP sent successfully. Please check your email."));
     }
 
     // Verify OTP & Get preAuth-token
@@ -45,13 +43,11 @@ public class AuthController {
     public ResponseEntity<AuthResponse> register(
             @RequestHeader(HttpHeaders.AUTHORIZATION) String authHeader,
             @Valid @RequestBody RegisterRequest request,
-            UriComponentsBuilder uriBuilder
-    ) {
-        String preAuthToken = authHeader.startsWith("Bearer ")
-                ? authHeader.substring(7)
-                : authHeader;
+            UriComponentsBuilder uriBuilder) {
+        String preAuthToken = authHeader.startsWith("Bearer ") ? authHeader.substring(7) : authHeader;
         IAuthService.AuthResult result = authService.register(request, preAuthToken);
-        var uri = uriBuilder.path("/api/v1/users/{id}")
+        var uri = uriBuilder
+                .path("/api/v1/users/{id}")
                 .buildAndExpand(result.user().id())
                 .toUri();
         // Create HttpOnly Cookie for Refresh Token
@@ -69,7 +65,7 @@ public class AuthController {
 
         return switch (result) {
             case IAuthService.LoginResult.MfaRequired mfaRequired ->
-                    ResponseEntity.ok(new MfaChallengeResponse(true, mfaRequired.mfaToken()));
+                ResponseEntity.ok(new MfaChallengeResponse(true, mfaRequired.mfaToken()));
 
             case IAuthService.LoginResult.Success success -> {
                 IAuthService.AuthResult authResult = success.result();
@@ -95,8 +91,7 @@ public class AuthController {
     // refresh Token
     @PostMapping("/refresh")
     public ResponseEntity<AuthResponse> refresh(
-            @CookieValue(name = "refresh_token", required = false) String refreshToken
-    ){
+            @CookieValue(name = "refresh_token", required = false) String refreshToken) {
         if (refreshToken == null || refreshToken.isBlank()) {
             throw new TokenRefreshException("Refresh token is missing");
         }
@@ -111,7 +106,8 @@ public class AuthController {
 
     // logout
     @PostMapping("/logout")
-    public ResponseEntity<ApiMessageResponse> logout(@CookieValue(name = "refresh_token", required = false) String refreshToken) {
+    public ResponseEntity<ApiMessageResponse> logout(
+            @CookieValue(name = "refresh_token", required = false) String refreshToken) {
         if (refreshToken != null) {
             authService.logout(refreshToken);
         }
@@ -125,17 +121,15 @@ public class AuthController {
     @PostMapping("/forgot-password")
     public ResponseEntity<ApiMessageResponse> forgotPassword(@Valid @RequestBody ForgotPasswordRequest request) {
         authService.requestPasswordReset(request.email());
-        return ResponseEntity.ok(new ApiMessageResponse(
-                "If an account with that email exists, a password reset link has been sent."
-        ));
+        return ResponseEntity.ok(
+                new ApiMessageResponse("If an account with that email exists, a password reset link has been sent."));
     }
 
     // reset password
     @PostMapping("/reset-password")
     public ResponseEntity<ApiMessageResponse> resetPassword(@Valid @RequestBody ResetPasswordRequest request) {
         authService.resetPassword(request.token(), request.newPassword());
-        return ResponseEntity.ok(new ApiMessageResponse(
-                "Password successfully updated. Please login with your new password."
-        ));
+        return ResponseEntity.ok(
+                new ApiMessageResponse("Password successfully updated. Please login with your new password."));
     }
 }

@@ -1,8 +1,16 @@
 package com.noel.springsecurity.services.impls;
 
+import static org.assertj.core.api.Assertions.assertThat;
+import static org.junit.jupiter.api.Assertions.assertDoesNotThrow;
+import static org.mockito.ArgumentMatchers.any;
+import static org.mockito.Mockito.doThrow;
+import static org.mockito.Mockito.verify;
+import static org.mockito.Mockito.when;
+
 import jakarta.mail.Multipart;
 import jakarta.mail.Session;
 import jakarta.mail.internet.MimeMessage;
+import java.util.Properties;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.extension.ExtendWith;
@@ -13,19 +21,11 @@ import org.springframework.mail.MailSendException;
 import org.springframework.mail.javamail.JavaMailSender;
 import org.springframework.test.util.ReflectionTestUtils;
 
-import java.util.Properties;
-
-import static org.assertj.core.api.Assertions.assertThat;
-import static org.junit.jupiter.api.Assertions.assertDoesNotThrow;
-import static org.mockito.ArgumentMatchers.any;
-import static org.mockito.Mockito.doThrow;
-import static org.mockito.Mockito.verify;
-import static org.mockito.Mockito.when;
-
 @ExtendWith(MockitoExtension.class)
 class EmailServiceImplTest {
 
-    @Mock private JavaMailSender mailSender;
+    @Mock
+    private JavaMailSender mailSender;
 
     private EmailServiceImpl emailService;
 
@@ -34,8 +34,7 @@ class EmailServiceImplTest {
         emailService = new EmailServiceImpl(mailSender);
         ReflectionTestUtils.setField(emailService, "fromEmail", "noreply@secureapp.com");
         // MimeMessageHelper needs a genuine MimeMessage instance to write into.
-        when(mailSender.createMimeMessage())
-                .thenReturn(new MimeMessage(Session.getDefaultInstance(new Properties())));
+        when(mailSender.createMimeMessage()).thenReturn(new MimeMessage(Session.getDefaultInstance(new Properties())));
     }
 
     @Test
@@ -50,8 +49,7 @@ class EmailServiceImplTest {
 
     @Test
     void sendPasswordResetEmail_setsTheRecipientSubjectAndEmbedsTheLink() throws Exception {
-        emailService.sendPasswordResetEmail(
-                "jane@example.com", "Jane", "https://app.example.com/reset?token=abc");
+        emailService.sendPasswordResetEmail("jane@example.com", "Jane", "https://app.example.com/reset?token=abc");
 
         MimeMessage sent = captureSentMessage();
         assertThat(sent.getAllRecipients()[0].toString()).isEqualTo("jane@example.com");

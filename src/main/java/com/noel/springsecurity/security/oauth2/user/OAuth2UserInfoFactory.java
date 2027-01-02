@@ -1,9 +1,8 @@
 package com.noel.springsecurity.security.oauth2.user;
 
 import com.noel.springsecurity.enums.EOAuthProvider;
-import org.springframework.security.oauth2.core.OAuth2AuthenticationException;
-
 import java.util.Map;
+import org.springframework.security.oauth2.core.OAuth2AuthenticationException;
 
 public class OAuth2UserInfoFactory {
 

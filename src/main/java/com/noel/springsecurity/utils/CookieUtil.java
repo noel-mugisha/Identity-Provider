@@ -3,19 +3,27 @@ package com.noel.springsecurity.utils;
 import jakarta.servlet.http.Cookie;
 import jakarta.servlet.http.HttpServletRequest;
 import jakarta.servlet.http.HttpServletResponse;
+import java.nio.charset.StandardCharsets;
+import java.security.GeneralSecurityException;
+import java.security.MessageDigest;
+import java.util.Base64;
+import java.util.Optional;
+import javax.crypto.Mac;
+import javax.crypto.spec.SecretKeySpec;
 import org.springframework.beans.factory.annotation.Value;
 import org.springframework.http.ResponseCookie;
 import org.springframework.stereotype.Component;
 import org.springframework.util.SerializationUtils;
 
-import java.util.Base64;
-import java.util.Optional;
-
 @Component
 public class CookieUtil {
     private static final String REFRESH_TOKEN_COOKIE_NAME = "refresh_token";
+
     @Value("${app.security.jwt.refresh-token-expiration}")
     private long refreshTokenExpiration;
+
+    @Value("${app.security.jwt.secret-key}")
+    private String secretKey;
 
     /**
      * Existing Refresh Token Logic (ResponseCookie) ---
@@ -78,15 +86,50 @@ public class CookieUtil {
     }
 
     /**
-     * Serialization for OAuth2 State
+     * Cookie format: base64(payload).base64(HMAC of payload).
+     * The signature is checked BEFORE deserializing.
      */
     public String serialize(Object object) {
-        return Base64.getUrlEncoder()
-                .encodeToString(SerializationUtils.serialize(object));
+        byte[] payload = SerializationUtils.serialize(object);
+        Base64.Encoder encoder = Base64.getUrlEncoder();
+        return encoder.encodeToString(payload) + "." + encoder.encodeToString(sign(payload));
     }
 
+    // Returns null if the cookie is malformed or forged
     public <T> T deserialize(Cookie cookie, Class<T> cls) {
-        return cls.cast(SerializationUtils.deserialize(
-                Base64.getUrlDecoder().decode(cookie.getValue())));
+        String[] parts = cookie.getValue().split("\\.", -1);
+        if (parts.length != 2) {
+            return null;
+        }
+        byte[] payload;
+        byte[] signature;
+        try {
+            payload = Base64.getUrlDecoder().decode(parts[0]);
+            signature = Base64.getUrlDecoder().decode(parts[1]);
+        } catch (IllegalArgumentException e) {
+            return null;
+        }
+        // Constant-time comparison
+        if (!MessageDigest.isEqual(sign(payload), signature)) {
+            return null;
+        }
+        return cls.cast(SerializationUtils.deserialize(payload));
+    }
+
+    private byte[] sign(byte[] data) {
+        // Separate key derived from the app secret, so it differs from the JWT signing key
+        byte[] cookieKey =
+                hmac(secretKey.getBytes(StandardCharsets.UTF_8), "oauth2-cookie".getBytes(StandardCharsets.UTF_8));
+        return hmac(cookieKey, data);
+    }
+
+    private static byte[] hmac(byte[] key, byte[] data) {
+        try {
+            Mac mac = Mac.getInstance("HmacSHA256");
+            mac.init(new SecretKeySpec(key, "HmacSHA256"));
+            return mac.doFinal(data);
+        } catch (GeneralSecurityException e) {
+            throw new IllegalStateException("HMAC-SHA256 unavailable", e);
+        }
     }
 }

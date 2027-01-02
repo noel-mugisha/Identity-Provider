@@ -6,28 +6,31 @@ import io.jsonwebtoken.Claims;
 import io.jsonwebtoken.Jwts;
 import io.jsonwebtoken.io.Decoders;
 import io.jsonwebtoken.security.Keys;
-import org.springframework.beans.factory.annotation.Value;
-import org.springframework.security.core.userdetails.UserDetails;
-import org.springframework.stereotype.Service;
-
-import javax.crypto.SecretKey;
 import java.util.Date;
 import java.util.HashMap;
 import java.util.Map;
 import java.util.UUID;
 import java.util.function.Function;
+import javax.crypto.SecretKey;
+import org.springframework.beans.factory.annotation.Value;
+import org.springframework.security.core.userdetails.UserDetails;
+import org.springframework.stereotype.Service;
 
 @Service
 public class JwtService {
     private static final String SCOPE_CLAIM_NAME = "scope";
     private static final String REGISTRATION_SCOPE = "PRE_AUTH_REGISTRATION";
     private static final String MFA_CHALLENGE_SCOPE = "MFA_CHALLENGE";
+
     @Value("${app.security.jwt.registration-token-expiration}")
     private long registrationTokenExpiration;
+
     @Value("${app.security.jwt.mfa-token-expiration}")
     private long mfaTokenExpiration;
+
     @Value("${app.security.jwt.secret-key}")
     private String secretKey;
+
     @Value("${app.security.jwt.access-token-expiration}")
     private long accessTokenExpiration;
 
@@ -94,6 +97,11 @@ public class JwtService {
         }
     }
 
+    // Only access tokens have no scope
+    public boolean isAccessToken(String token) {
+        return extractClaim(token, claims -> claims.get(SCOPE_CLAIM_NAME)) == null;
+    }
+
     // Validates the specific MFA Challenge Scope
     public boolean isMfaChallengeToken(String token) {
         try {
@@ -126,6 +134,9 @@ public class JwtService {
     private Claims extractAllClaims(String token) {
         return Jwts.parser()
                 .verifyWith(getSignInKey())
+                .zip()
+                .clear()
+                .and()
                 .build()
                 .parseSignedClaims(token)
                 .getPayload();

@@ -1,5 +1,11 @@
 package com.noel.springsecurity.controllers;
 
+import static org.assertj.core.api.Assertions.assertThat;
+import static org.mockito.ArgumentMatchers.any;
+import static org.mockito.ArgumentMatchers.anyString;
+import static org.mockito.Mockito.verify;
+import static org.mockito.Mockito.when;
+
 import com.noel.springsecurity.dto.UserDto;
 import com.noel.springsecurity.dto.request.*;
 import com.noel.springsecurity.dto.response.ApiMessageResponse;
@@ -7,6 +13,7 @@ import com.noel.springsecurity.dto.response.AuthResponse;
 import com.noel.springsecurity.dto.response.MfaChallengeResponse;
 import com.noel.springsecurity.services.IAuthService;
 import com.noel.springsecurity.utils.CookieUtil;
+import java.util.UUID;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.extension.ExtendWith;
@@ -18,19 +25,14 @@ import org.springframework.http.ResponseCookie;
 import org.springframework.http.ResponseEntity;
 import org.springframework.web.util.UriComponentsBuilder;
 
-import java.util.UUID;
-
-import static org.assertj.core.api.Assertions.assertThat;
-import static org.mockito.ArgumentMatchers.any;
-import static org.mockito.ArgumentMatchers.anyString;
-import static org.mockito.Mockito.verify;
-import static org.mockito.Mockito.when;
-
 @ExtendWith(MockitoExtension.class)
 class AuthControllerTest {
 
-    @Mock private IAuthService authService;
-    @Mock private CookieUtil cookieUtil;
+    @Mock
+    private IAuthService authService;
+
+    @Mock
+    private CookieUtil cookieUtil;
 
     private AuthController authController;
 
@@ -41,7 +43,9 @@ class AuthControllerTest {
 
     private void mockCookie() {
         when(cookieUtil.createRefreshTokenCookie(anyString()))
-                .thenReturn(ResponseCookie.from("refresh_token", "value").httpOnly(true).build());
+                .thenReturn(ResponseCookie.from("refresh_token", "value")
+                        .httpOnly(true)
+                        .build());
     }
 
     private void mockCleanCookie() {
@@ -61,8 +65,7 @@ class AuthControllerTest {
         ResponseEntity<AuthResponse> response = authController.register(
                 "Bearer pre-auth-token",
                 new RegisterRequest("Jane", "Doe", "Str0ng!Pass"),
-                UriComponentsBuilder.newInstance()
-        );
+                UriComponentsBuilder.newInstance());
 
         assertThat(response.getStatusCode().value()).isEqualTo(201);
         assertThat(response.getHeaders().getLocation().toString()).contains(newUserId.toString());
@@ -74,11 +77,12 @@ class AuthControllerTest {
     void register_stripsTheBearerPrefixBeforePassingTheTokenToTheService() {
         mockCookie();
         UserDto userDto = new UserDto(UUID.randomUUID(), "Jane", "Doe", "jane@example.com", "USER", false);
-        when(authService.register(any(), anyString()))
-                .thenReturn(new IAuthService.AuthResult("a", "r", userDto));
+        when(authService.register(any(), anyString())).thenReturn(new IAuthService.AuthResult("a", "r", userDto));
 
-        authController.register("Bearer raw-token-value",
-                new RegisterRequest("Jane", "Doe", "Str0ng!Pass"), UriComponentsBuilder.newInstance());
+        authController.register(
+                "Bearer raw-token-value",
+                new RegisterRequest("Jane", "Doe", "Str0ng!Pass"),
+                UriComponentsBuilder.newInstance());
 
         ArgumentCaptor<String> tokenCaptor = ArgumentCaptor.forClass(String.class);
         verify(authService).register(any(), tokenCaptor.capture());
@@ -89,11 +93,12 @@ class AuthControllerTest {
     void register_acceptsARawTokenWithNoBearerPrefix() {
         mockCookie();
         UserDto userDto = new UserDto(UUID.randomUUID(), "Jane", "Doe", "jane@example.com", "USER", false);
-        when(authService.register(any(), anyString()))
-                .thenReturn(new IAuthService.AuthResult("a", "r", userDto));
+        when(authService.register(any(), anyString())).thenReturn(new IAuthService.AuthResult("a", "r", userDto));
 
-        authController.register("raw-token-value",
-                new RegisterRequest("Jane", "Doe", "Str0ng!Pass"), UriComponentsBuilder.newInstance());
+        authController.register(
+                "raw-token-value",
+                new RegisterRequest("Jane", "Doe", "Str0ng!Pass"),
+                UriComponentsBuilder.newInstance());
 
         ArgumentCaptor<String> tokenCaptor = ArgumentCaptor.forClass(String.class);
         verify(authService).register(any(), tokenCaptor.capture());
@@ -117,8 +122,7 @@ class AuthControllerTest {
 
     @Test
     void login_returnsAChallengeWithNoCookieWhenMfaIsRequired() {
-        when(authService.login(any()))
-                .thenReturn(new IAuthService.LoginResult.MfaRequired("mfa-challenge-token"));
+        when(authService.login(any())).thenReturn(new IAuthService.LoginResult.MfaRequired("mfa-challenge-token"));
 
         ResponseEntity<?> response = authController.login(new LoginRequest("jane@example.com", "pw"));
 

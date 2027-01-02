@@ -1,6 +1,12 @@
 package com.noel.springsecurity.exceptions;
 
+import static org.assertj.core.api.Assertions.assertThat;
+import static org.mockito.Mockito.mock;
+import static org.mockito.Mockito.when;
+
 import com.noel.springsecurity.dto.response.ApiErrorResponse;
+import java.util.List;
+import java.util.Map;
 import org.junit.jupiter.api.Test;
 import org.springframework.http.HttpStatus;
 import org.springframework.http.ResponseEntity;
@@ -9,13 +15,6 @@ import org.springframework.validation.BindingResult;
 import org.springframework.validation.FieldError;
 import org.springframework.web.bind.MethodArgumentNotValidException;
 
-import java.util.List;
-import java.util.Map;
-
-import static org.assertj.core.api.Assertions.assertThat;
-import static org.mockito.Mockito.mock;
-import static org.mockito.Mockito.when;
-
 class GlobalExceptionHandlerTest {
 
     private final GlobalExceptionHandler handler = new GlobalExceptionHandler();
@@ -23,10 +22,10 @@ class GlobalExceptionHandlerTest {
     @Test
     void handleValidationErrors_collectsEveryFieldIntoAMap() {
         BindingResult bindingResult = mock(BindingResult.class);
-        when(bindingResult.getFieldErrors()).thenReturn(List.of(
-                new FieldError("loginRequest", "email", "Email is required"),
-                new FieldError("loginRequest", "password", "Password is required")
-        ));
+        when(bindingResult.getFieldErrors())
+                .thenReturn(List.of(
+                        new FieldError("loginRequest", "email", "Email is required"),
+                        new FieldError("loginRequest", "password", "Password is required")));
         MethodArgumentNotValidException ex = mock(MethodArgumentNotValidException.class);
         when(ex.getBindingResult()).thenReturn(bindingResult);
 

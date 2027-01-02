@@ -1,9 +1,16 @@
 package com.noel.springsecurity.utils;
 
+import static org.assertj.core.api.Assertions.assertThat;
+import static org.assertj.core.api.Assertions.assertThatThrownBy;
+import static org.mockito.Mockito.when;
+
 import com.noel.springsecurity.entities.User;
 import com.noel.springsecurity.exceptions.ResourceNotFoundException;
 import com.noel.springsecurity.repositories.IUserRepository;
 import com.noel.springsecurity.security.UserPrincipal;
+import java.util.List;
+import java.util.Optional;
+import java.util.UUID;
 import org.junit.jupiter.api.AfterEach;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.extension.ExtendWith;
@@ -14,18 +21,11 @@ import org.springframework.security.authentication.UsernamePasswordAuthenticatio
 import org.springframework.security.core.authority.SimpleGrantedAuthority;
 import org.springframework.security.core.context.SecurityContextHolder;
 
-import java.util.List;
-import java.util.Optional;
-import java.util.UUID;
-
-import static org.assertj.core.api.Assertions.assertThat;
-import static org.assertj.core.api.Assertions.assertThatThrownBy;
-import static org.mockito.Mockito.when;
-
 @ExtendWith(MockitoExtension.class)
 class AuthenticationFacadeImplTest {
 
-    @Mock private IUserRepository userRepository;
+    @Mock
+    private IUserRepository userRepository;
 
     @AfterEach
     void clearSecurityContext() {

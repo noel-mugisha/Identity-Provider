@@ -40,10 +40,8 @@ public class CustomOidcUserService extends OidcUserService {
     private OidcUser processOidcUser(OidcUserRequest userRequest, OidcUser oidcUser) {
         String registrationId = userRequest.getClientRegistration().getRegistrationId();
         // Extract user info using factory
-        OAuth2UserInfo oAuth2UserInfo = OAuth2UserInfoFactory.getOAuth2UserInfo(
-                registrationId,
-                oidcUser.getAttributes()
-        );
+        OAuth2UserInfo oAuth2UserInfo =
+                OAuth2UserInfoFactory.getOAuth2UserInfo(registrationId, oidcUser.getAttributes());
         if (!StringUtils.hasText(oAuth2UserInfo.getEmail())) {
             throw new OAuth2AuthenticationException("Email not found from OIDC provider");
         }

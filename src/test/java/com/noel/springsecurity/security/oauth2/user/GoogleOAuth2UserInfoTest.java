@@ -1,10 +1,9 @@
 package com.noel.springsecurity.security.oauth2.user;
 
-import org.junit.jupiter.api.Test;
+import static org.assertj.core.api.Assertions.assertThat;
 
 import java.util.Map;
-
-import static org.assertj.core.api.Assertions.assertThat;
+import org.junit.jupiter.api.Test;
 
 class GoogleOAuth2UserInfoTest {
 
@@ -15,8 +14,7 @@ class GoogleOAuth2UserInfoTest {
                 "name", "Jane Doe",
                 "email", "jane@example.com",
                 "given_name", "Jane",
-                "family_name", "Doe"
-        );
+                "family_name", "Doe");
 
         GoogleOAuth2UserInfo userInfo = new GoogleOAuth2UserInfo(attributes);
 

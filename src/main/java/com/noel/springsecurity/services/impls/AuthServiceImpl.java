@@ -17,10 +17,14 @@ import com.noel.springsecurity.repositories.IEmailVerificationRepository;
 import com.noel.springsecurity.repositories.IUserRepository;
 import com.noel.springsecurity.security.UserPrincipal;
 import com.noel.springsecurity.security.jwt.JwtService;
+import com.noel.springsecurity.services.AttemptLimitService;
 import com.noel.springsecurity.services.IAuthService;
 import com.noel.springsecurity.services.IMfaService;
 import com.noel.springsecurity.services.IRefreshTokenService;
 import com.noel.springsecurity.utils.TokenHashUtil;
+import java.security.SecureRandom;
+import java.time.LocalDateTime;
+import java.util.UUID;
 import lombok.RequiredArgsConstructor;
 import org.springframework.beans.factory.annotation.Value;
 import org.springframework.context.ApplicationEventPublisher;
@@ -34,10 +38,6 @@ import org.springframework.security.crypto.password.PasswordEncoder;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 
-import java.security.SecureRandom;
-import java.time.LocalDateTime;
-import java.util.UUID;
-
 @Service
 @RequiredArgsConstructor
 public class AuthServiceImpl implements IAuthService {
@@ -50,8 +50,11 @@ public class AuthServiceImpl implements IAuthService {
     private final ApplicationEventPublisher eventPublisher;
     private final IUserMapper userMapper;
     private final IMfaService mfaService;
+    private final AttemptLimitService attemptLimitService;
+
     @Value("${app.security.email.reset-password-expiration}")
     private int resetPasswordExpirationMinutes;
+
     @Value("${app.security.email.reset-password-url}")
     private String passwordResetLink;
 
@@ -66,10 +69,8 @@ public class AuthServiceImpl implements IAuthService {
         String otp = String.format("%06d", new SecureRandom().nextInt(999999));
         // Save OTP in the database
         EmailVerification verification = new EmailVerification(
-                email,
-                otp,
-                LocalDateTime.now().plusMinutes(10) // Valid for 10 mins
-        );
+                email, otp, LocalDateTime.now().plusMinutes(10) // Valid for 10 mins
+                );
         emailVerificationRepository.save(verification);
 
         // Publish Async Event (Sends Email)
@@ -80,14 +81,19 @@ public class AuthServiceImpl implements IAuthService {
     @Override
     @Transactional
     public String verifyOtp(String email, String otp) {
-        EmailVerification verification = emailVerificationRepository.findByEmail(email)
+        EmailVerification verification = emailVerificationRepository
+                .findByEmail(email)
                 .orElseThrow(() -> new ResourceNotFoundException("Invalid email or OTP not found"));
         if (verification.getExpiryDate().isBefore(LocalDateTime.now())) {
             throw new LinkExpiredException("OTP has expired. Please request a new one.");
         }
+
+        attemptLimitService.consume("otp:" + email);
         if (!verification.getOtpCode().equals(otp)) {
             throw new BadCredentialsException("Invalid OTP code.");
         }
+        attemptLimitService.reset("otp:" + email);
+
         // Cleanup (One-time use)
         emailVerificationRepository.delete(verification);
         // Issue "Pre-Auth" Token
@@ -128,8 +134,7 @@ public class AuthServiceImpl implements IAuthService {
         Authentication authentication;
         try {
             authentication = authenticationManager.authenticate(
-                    new UsernamePasswordAuthenticationToken(request.email(), request.password())
-            );
+                    new UsernamePasswordAuthenticationToken(request.email(), request.password()));
         } catch (BadCredentialsException e) {
             throw new BadCredentialsException("Invalid email or password");
         } catch (DisabledException e) {
@@ -158,20 +163,20 @@ public class AuthServiceImpl implements IAuthService {
             throw new BadCredentialsException("Invalid or expired MFA session. Please log in again.");
         }
         UUID userId = UUID.fromString(jwtService.extractUserSubject(mfaToken));
-        User user = userRepository.findById(userId)
-                .orElseThrow(() -> new ResourceNotFoundException("User not found"));
+        User user = userRepository.findById(userId).orElseThrow(() -> new ResourceNotFoundException("User not found"));
 
         if (!user.isMfaEnabled()) {
             // MFA was disabled after this challenge token was issued — fail closed.
             throw new BadCredentialsException("MFA is no longer enabled for this account.");
         }
 
-        boolean validCode = mfaService.isValidTotpCode(user.getMfaSecret(), code)
-                || mfaService.redeemRecoveryCode(user, code);
-
+        attemptLimitService.consume("mfa:" + userId);
+        boolean validCode =
+                mfaService.isValidTotpCode(user.getMfaSecret(), code) || mfaService.redeemRecoveryCode(user, code);
         if (!validCode) {
             throw new BadCredentialsException("Invalid authentication code.");
         }
+        attemptLimitService.reset("mfa:" + userId);
 
         String accessToken = jwtService.generateAccessToken(user);
         String refreshToken = refreshTokenService.createRefreshToken(user);
@@ -183,7 +188,8 @@ public class AuthServiceImpl implements IAuthService {
     @Override
     @Transactional
     public AuthResult refreshToken(String incomingRefreshToken) {
-        RefreshToken existingToken = refreshTokenService.findByToken(incomingRefreshToken)
+        RefreshToken existingToken = refreshTokenService
+                .findByToken(incomingRefreshToken)
                 .orElseThrow(() -> new TokenRefreshException("Invalid refresh token"));
         refreshTokenService.verifyExpiration(existingToken);
         User user = existingToken.getUser();
@@ -215,9 +221,7 @@ public class AuthServiceImpl implements IAuthService {
             String rawToken = UUID.randomUUID().toString();
             String hashedToken = TokenHashUtil.hashToken(rawToken);
             user.setPasswordResetToken(hashedToken);
-            user.setPasswordResetTokenExpiry(
-                    LocalDateTime.now().plusMinutes(resetPasswordExpirationMinutes)
-            );
+            user.setPasswordResetTokenExpiry(LocalDateTime.now().plusMinutes(resetPasswordExpirationMinutes));
             userRepository.save(user);
 
             String fullName = user.getFirstName() + " " + user.getLastName();
@@ -232,7 +236,8 @@ public class AuthServiceImpl implements IAuthService {
     @Transactional
     public void resetPassword(String token, String newPassword) {
         String hashedToken = TokenHashUtil.hashToken(token);
-        User user = userRepository.findByPasswordResetToken(hashedToken)
+        User user = userRepository
+                .findByPasswordResetToken(hashedToken)
                 .orElseThrow(() -> new ResourceNotFoundException("Invalid or expired password reset token"));
         if (user.getPasswordResetTokenExpiry().isBefore(LocalDateTime.now())) {
             throw new LinkExpiredException("Password reset link has expired");

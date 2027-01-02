@@ -1,5 +1,7 @@
 package com.noel.springsecurity.services.impls;
 
+import static dev.samstevens.totp.util.Utils.getDataUriForImage;
+
 import com.noel.springsecurity.entities.MfaRecoveryCode;
 import com.noel.springsecurity.entities.User;
 import com.noel.springsecurity.exceptions.MfaAlreadyEnabledException;
@@ -13,17 +15,14 @@ import dev.samstevens.totp.qr.QrData;
 import dev.samstevens.totp.qr.QrGenerator;
 import dev.samstevens.totp.recovery.RecoveryCodeGenerator;
 import dev.samstevens.totp.secret.SecretGenerator;
+import java.util.Arrays;
+import java.util.List;
 import lombok.RequiredArgsConstructor;
 import org.springframework.beans.factory.annotation.Value;
 import org.springframework.security.authentication.BadCredentialsException;
 import org.springframework.security.crypto.password.PasswordEncoder;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
-
-import java.util.Arrays;
-import java.util.List;
-
-import static dev.samstevens.totp.util.Utils.getDataUriForImage;
 
 @Service
 @RequiredArgsConstructor
@@ -124,7 +123,8 @@ public class MfaServiceImpl implements IMfaService {
     public boolean redeemRecoveryCode(User user, String code) {
         if (code == null) return false;
         String hashed = TokenHashUtil.hashToken(normalize(code));
-        return recoveryCodeRepository.findByUserAndCodeHash(user, hashed)
+        return recoveryCodeRepository
+                .findByUserAndCodeHash(user, hashed)
                 .map(recoveryCode -> {
                     recoveryCodeRepository.delete(recoveryCode);
                     return true;

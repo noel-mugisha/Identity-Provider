@@ -2,7 +2,6 @@ package com.noel.springsecurity.validation;
 
 import jakarta.validation.ConstraintValidator;
 import jakarta.validation.ConstraintValidatorContext;
-
 import java.util.ArrayList;
 import java.util.List;
 import java.util.regex.Pattern;
@@ -41,8 +40,7 @@ public class PasswordValidator implements ConstraintValidator<Password, String> 
         String message = "Password " + String.join(", ", violations);
 
         context.disableDefaultConstraintViolation();
-        context.buildConstraintViolationWithTemplate(message)
-                .addConstraintViolation();
+        context.buildConstraintViolationWithTemplate(message).addConstraintViolation();
 
         return false;
     }

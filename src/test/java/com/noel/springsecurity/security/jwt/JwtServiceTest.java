@@ -1,23 +1,21 @@
 package com.noel.springsecurity.security.jwt;
 
+import static org.assertj.core.api.Assertions.assertThat;
+
 import com.noel.springsecurity.entities.User;
 import com.noel.springsecurity.enums.ERole;
+import java.nio.charset.StandardCharsets;
+import java.util.Base64;
+import java.util.UUID;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
 import org.springframework.test.util.ReflectionTestUtils;
 
-import java.nio.charset.StandardCharsets;
-import java.util.Base64;
-import java.util.UUID;
-
-import static org.assertj.core.api.Assertions.assertThat;
-
 class JwtServiceTest {
 
     // A throwaway 256-bit+ key for tests only — never use this in a real environment.
-    private static final String TEST_SECRET = Base64.getEncoder().encodeToString(
-            "test-secret-key-must-be-at-least-32-bytes-long!".getBytes(StandardCharsets.UTF_8)
-    );
+    private static final String TEST_SECRET = Base64.getEncoder()
+            .encodeToString("test-secret-key-must-be-at-least-32-bytes-long!".getBytes(StandardCharsets.UTF_8));
 
     private JwtService jwtService;
 
@@ -36,6 +34,19 @@ class JwtServiceTest {
         user.setEmail("jane@example.com");
         user.setRole(ERole.USER);
         return user;
+    }
+
+    @Test
+    void extractUserSubject_rejectsCompressedTokensEvenWhenCorrectlySigned() {
+        String compressed = io.jsonwebtoken.Jwts.builder()
+                .subject("anyone")
+                .compressWith(io.jsonwebtoken.Jwts.ZIP.DEF)
+                .signWith(io.jsonwebtoken.security.Keys.hmacShaKeyFor(
+                        Base64.getDecoder().decode(TEST_SECRET)))
+                .compact();
+
+        org.assertj.core.api.Assertions.assertThatThrownBy(() -> jwtService.extractUserSubject(compressed))
+                .isInstanceOf(io.jsonwebtoken.UnsupportedJwtException.class);
     }
 
     @Test

@@ -3,6 +3,7 @@ package com.noel.springsecurity.services.impls;
 import com.noel.springsecurity.services.IEmailService;
 import jakarta.mail.MessagingException;
 import jakarta.mail.internet.MimeMessage;
+import java.nio.charset.StandardCharsets;
 import lombok.RequiredArgsConstructor;
 import lombok.extern.slf4j.Slf4j;
 import org.springframework.beans.factory.annotation.Value;
@@ -10,8 +11,6 @@ import org.springframework.mail.MailException;
 import org.springframework.mail.javamail.JavaMailSender;
 import org.springframework.mail.javamail.MimeMessageHelper;
 import org.springframework.stereotype.Service;
-
-import java.nio.charset.StandardCharsets;
 
 @Service
 @RequiredArgsConstructor
@@ -27,7 +26,8 @@ public class EmailServiceImpl implements IEmailService {
     public void sendOtpEmail(String to, String otpCode) {
         try {
             MimeMessage message = mailSender.createMimeMessage();
-            MimeMessageHelper helper = new MimeMessageHelper(message, MimeMessageHelper.MULTIPART_MODE_MIXED_RELATED, StandardCharsets.UTF_8.name());
+            MimeMessageHelper helper = new MimeMessageHelper(
+                    message, MimeMessageHelper.MULTIPART_MODE_MIXED_RELATED, StandardCharsets.UTF_8.name());
 
             helper.setFrom(fromEmail);
             helper.setTo(to);
@@ -48,7 +48,8 @@ public class EmailServiceImpl implements IEmailService {
     public void sendPasswordResetEmail(String to, String username, String resetLink) {
         try {
             MimeMessage message = mailSender.createMimeMessage();
-            MimeMessageHelper helper = new MimeMessageHelper(message, MimeMessageHelper.MULTIPART_MODE_MIXED_RELATED, StandardCharsets.UTF_8.name());
+            MimeMessageHelper helper = new MimeMessageHelper(
+                    message, MimeMessageHelper.MULTIPART_MODE_MIXED_RELATED, StandardCharsets.UTF_8.name());
 
             helper.setFrom(fromEmail);
             helper.setTo(to);
@@ -97,11 +98,11 @@ public class EmailServiceImpl implements IEmailService {
                                 To ensure the security of your account, please verify your email address.
                                 Use the code below to complete your registration.
                             </p>
-                
+
                             <div class="otp-box">
                                 <div class="otp-code">%s</div>
                             </div>
-                
+
                             <p class="expiry">This code expires in 10 minutes.</p>
                             <p style="font-size: 14px; color: #64748b; margin-top: 30px;">
                                 If you didn't request this code, you can safely ignore this email.
@@ -148,9 +149,9 @@ public class EmailServiceImpl implements IEmailService {
                             <p class="text-main">
                                 We received a request to reset your password. Click the button below to choose a new one.
                             </p>
-                
+
                             <a href="%s" class="btn">Reset Password</a>
-                
+
                             <p class="expiry">This link expires in 15 minutes.</p>
                             <p style="font-size: 14px; color: #64748b; margin-top: 30px;">
                                 If you didn't ask to reset your password, you can ignore this email.

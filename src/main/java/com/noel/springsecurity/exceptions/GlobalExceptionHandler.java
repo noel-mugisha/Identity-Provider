@@ -4,6 +4,8 @@ import com.noel.springsecurity.dto.response.ApiErrorResponse;
 import io.jsonwebtoken.ExpiredJwtException;
 import io.jsonwebtoken.JwtException;
 import io.jsonwebtoken.security.SignatureException;
+import java.util.HashMap;
+import java.util.Map;
 import lombok.extern.slf4j.Slf4j;
 import org.springframework.http.HttpStatus;
 import org.springframework.http.ResponseEntity;
@@ -16,19 +18,18 @@ import org.springframework.web.bind.MethodArgumentNotValidException;
 import org.springframework.web.bind.annotation.ExceptionHandler;
 import org.springframework.web.bind.annotation.RestControllerAdvice;
 
-import java.util.HashMap;
-import java.util.Map;
-
 @RestControllerAdvice
 @Slf4j
 public class GlobalExceptionHandler {
     // Helper method to build response
     private ResponseEntity<ApiErrorResponse> buildResponse(HttpStatus status, String message) {
-        return new ResponseEntity<>(ApiErrorResponse.builder()
-                .statusCode(status.value())
-                .errorReason(status.getReasonPhrase())
-                .message(message)
-                .build(), status);
+        return new ResponseEntity<>(
+                ApiErrorResponse.builder()
+                        .statusCode(status.value())
+                        .errorReason(status.getReasonPhrase())
+                        .message(message)
+                        .build(),
+                status);
     }
 
     // Handle Validation Errors (@Valid annotations)
@@ -94,7 +95,11 @@ public class GlobalExceptionHandler {
     }
 
     // Handle Invalid Signature / Malformed Token (Security)
-    @ExceptionHandler({SignatureException.class, io.jsonwebtoken.MalformedJwtException.class, io.jsonwebtoken.security.SecurityException.class})
+    @ExceptionHandler({
+        SignatureException.class,
+        io.jsonwebtoken.MalformedJwtException.class,
+        io.jsonwebtoken.security.SecurityException.class
+    })
     public ResponseEntity<ApiErrorResponse> handleInvalidJwt(Exception ex) {
         return buildResponse(HttpStatus.UNAUTHORIZED, "Invalid authentication token.");
     }
@@ -128,7 +133,6 @@ public class GlobalExceptionHandler {
     public ResponseEntity<ApiErrorResponse> requestMethodNotAllowed(HttpRequestMethodNotSupportedException ex) {
         return buildResponse(HttpStatus.METHOD_NOT_ALLOWED, "Method not allowed for this resource.");
     }
-
 
     // Fallback for everything else
     @ExceptionHandler(Exception.class)

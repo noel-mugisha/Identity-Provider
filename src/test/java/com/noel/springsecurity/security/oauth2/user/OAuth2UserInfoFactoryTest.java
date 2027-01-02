@@ -1,12 +1,11 @@
 package com.noel.springsecurity.security.oauth2.user;
 
-import org.junit.jupiter.api.Test;
-import org.springframework.security.oauth2.core.OAuth2AuthenticationException;
-
-import java.util.Map;
-
 import static org.assertj.core.api.Assertions.assertThat;
 import static org.assertj.core.api.Assertions.assertThatThrownBy;
+
+import java.util.Map;
+import org.junit.jupiter.api.Test;
+import org.springframework.security.oauth2.core.OAuth2AuthenticationException;
 
 class OAuth2UserInfoFactoryTest {
 

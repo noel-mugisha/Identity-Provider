@@ -3,11 +3,10 @@ package com.noel.springsecurity.services;
 import io.github.bucket4j.Bandwidth;
 import io.github.bucket4j.Bucket;
 import io.github.bucket4j.Refill;
-import org.springframework.stereotype.Service;
-
 import java.time.Duration;
 import java.util.Map;
 import java.util.concurrent.ConcurrentHashMap;
+import org.springframework.stereotype.Service;
 
 @Service
 public class RateLimitingService {
@@ -22,8 +21,6 @@ public class RateLimitingService {
     private Bucket createNewBucket(String key) {
         // Enterprise Rule: Allow 10 requests per 1 minute
         Bandwidth limit = Bandwidth.classic(10, Refill.greedy(10, Duration.ofMinutes(1)));
-        return Bucket.builder()
-                .addLimit(limit)
-                .build();
+        return Bucket.builder().addLimit(limit).build();
     }
 }

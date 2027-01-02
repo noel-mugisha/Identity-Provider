@@ -18,11 +18,14 @@ public class AuthenticationFacadeImpl implements IAuthenticationFacade {
     @Override
     public User getCurrentUser() {
         Authentication authentication = SecurityContextHolder.getContext().getAuthentication();
-        if (authentication == null || !authentication.isAuthenticated() || authentication.getPrincipal().equals("anonymousUser")) {
+        if (authentication == null
+                || !authentication.isAuthenticated()
+                || authentication.getPrincipal().equals("anonymousUser")) {
             throw new ResourceNotFoundException("No authenticated user found");
         }
         UserPrincipal principal = (UserPrincipal) authentication.getPrincipal();
-        return userRepository.findById(principal.getId())
+        return userRepository
+                .findById(principal.getId())
                 .orElseThrow(() -> new ResourceNotFoundException("User not found"));
     }
 }
