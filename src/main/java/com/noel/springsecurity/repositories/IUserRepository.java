@@ -2,10 +2,9 @@ package com.noel.springsecurity.repositories;
 
 import com.noel.springsecurity.entities.User;
 import com.noel.springsecurity.enums.EOAuthProvider;
-import org.springframework.data.jpa.repository.JpaRepository;
-
 import java.util.Optional;
 import java.util.UUID;
+import org.springframework.data.jpa.repository.JpaRepository;
 
 public interface IUserRepository extends JpaRepository<User, UUID> {
 

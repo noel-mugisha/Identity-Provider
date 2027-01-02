@@ -1,27 +1,29 @@
 package com.noel.springsecurity.security.oauth2;
 
+import static org.assertj.core.api.Assertions.assertThat;
+import static org.mockito.ArgumentMatchers.any;
+import static org.mockito.Mockito.*;
+
 import com.noel.springsecurity.entities.User;
 import com.noel.springsecurity.enums.EOAuthProvider;
 import com.noel.springsecurity.enums.ERole;
 import com.noel.springsecurity.repositories.IUserRepository;
 import com.noel.springsecurity.security.oauth2.user.OAuth2UserInfo;
+import java.util.Optional;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.extension.ExtendWith;
 import org.mockito.Mock;
 import org.mockito.junit.jupiter.MockitoExtension;
 
-import java.util.Optional;
-
-import static org.assertj.core.api.Assertions.assertThat;
-import static org.mockito.ArgumentMatchers.any;
-import static org.mockito.Mockito.*;
-
 @ExtendWith(MockitoExtension.class)
 class OAuth2UserHandlerTest {
 
-    @Mock private IUserRepository userRepository;
-    @Mock private OAuth2UserInfo userInfo;
+    @Mock
+    private IUserRepository userRepository;
+
+    @Mock
+    private OAuth2UserInfo userInfo;
 
     private OAuth2UserHandler handler;
 
@@ -46,7 +48,7 @@ class OAuth2UserHandlerTest {
         User result = handler.processOAuth2User(EOAuthProvider.GOOGLE, userInfo);
 
         assertThat(result.getFirstName()).isEqualTo("New"); // overwritten — Google sent a real value
-        assertThat(result.getLastName()).isEqualTo("Name");  // kept — Google sent a blank value
+        assertThat(result.getLastName()).isEqualTo("Name"); // kept — Google sent a blank value
         verify(userRepository, never()).findByEmail(any());
     }
 

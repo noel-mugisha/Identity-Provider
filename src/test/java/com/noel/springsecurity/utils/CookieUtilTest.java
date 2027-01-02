@@ -1,17 +1,18 @@
 package com.noel.springsecurity.utils;
 
+import static org.assertj.core.api.Assertions.assertThat;
+
 import jakarta.servlet.http.Cookie;
+import java.io.Serializable;
+import java.util.Base64;
+import java.util.Optional;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
 import org.springframework.http.ResponseCookie;
 import org.springframework.mock.web.MockHttpServletRequest;
 import org.springframework.mock.web.MockHttpServletResponse;
 import org.springframework.test.util.ReflectionTestUtils;
-
-import java.io.Serializable;
-import java.util.Optional;
-
-import static org.assertj.core.api.Assertions.assertThat;
+import org.springframework.util.SerializationUtils;
 
 class CookieUtilTest {
 
@@ -21,6 +22,7 @@ class CookieUtilTest {
     void setUp() {
         cookieUtil = new CookieUtil();
         ReflectionTestUtils.setField(cookieUtil, "refreshTokenExpiration", 604_800_000L); // 7 days, ms
+        ReflectionTestUtils.setField(cookieUtil, "secretKey", "test-only-secret");
     }
 
     @Test
@@ -99,6 +101,27 @@ class CookieUtilTest {
 
         assertThat(restored.value()).isEqualTo("redirect-uri");
         assertThat(restored.count()).isEqualTo(42);
+    }
+
+    @Test
+    void deserialize_rejectsAPayloadTheServerDidNotSign() {
+        // What an attacker can send today: their own serialized bytes, Base64 encoded
+        String forged =
+                Base64.getUrlEncoder().encodeToString(SerializationUtils.serialize(new DummyState("attacker", 1)));
+
+        assertThat(cookieUtil.deserialize(new Cookie("state", forged), DummyState.class))
+                .isNull();
+    }
+
+    @Test
+    void deserialize_rejectsASignedCookieWhosePayloadWasSwapped() {
+        String genuine = cookieUtil.serialize(new DummyState("redirect-uri", 42));
+        String signature = genuine.substring(genuine.indexOf('.'));
+        String swapped =
+                Base64.getUrlEncoder().encodeToString(SerializationUtils.serialize(new DummyState("attacker", 1)));
+
+        assertThat(cookieUtil.deserialize(new Cookie("state", swapped + signature), DummyState.class))
+                .isNull();
     }
 
     // A minimal stand-in for the real OAuth2AuthorizationRequest this is used for in production.

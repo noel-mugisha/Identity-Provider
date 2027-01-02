@@ -23,10 +23,12 @@ public interface IAuthService {
 
     // Token Management
     AuthResult refreshToken(String incomingRefreshToken);
+
     void logout(String incomingRefreshToken);
 
     // Password Reset
     void requestPasswordReset(String email);
+
     void resetPassword(String token, String newPassword);
 
     /**
@@ -40,6 +42,7 @@ public interface IAuthService {
      */
     sealed interface LoginResult {
         record Success(AuthResult result) implements LoginResult {}
+
         record MfaRequired(String mfaToken) implements LoginResult {}
     }
 }

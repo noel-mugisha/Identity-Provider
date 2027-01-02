@@ -1,28 +1,32 @@
 package com.noel.springsecurity.services.impls;
 
+import static org.assertj.core.api.Assertions.assertThat;
+import static org.mockito.Mockito.when;
+
 import com.noel.springsecurity.dto.UserDto;
 import com.noel.springsecurity.entities.User;
 import com.noel.springsecurity.mappers.IUserMapper;
 import com.noel.springsecurity.repositories.IUserRepository;
 import com.noel.springsecurity.utils.IAuthenticationFacade;
+import java.util.List;
+import java.util.UUID;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.extension.ExtendWith;
 import org.mockito.Mock;
 import org.mockito.junit.jupiter.MockitoExtension;
 
-import java.util.List;
-import java.util.UUID;
-
-import static org.assertj.core.api.Assertions.assertThat;
-import static org.mockito.Mockito.when;
-
 @ExtendWith(MockitoExtension.class)
 class UserServiceImplTest {
 
-    @Mock private IAuthenticationFacade authenticationFacade;
-    @Mock private IUserMapper userMapper;
-    @Mock private IUserRepository userRepository;
+    @Mock
+    private IAuthenticationFacade authenticationFacade;
+
+    @Mock
+    private IUserMapper userMapper;
+
+    @Mock
+    private IUserRepository userRepository;
 
     private UserServiceImpl userService;
 

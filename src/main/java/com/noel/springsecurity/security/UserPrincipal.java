@@ -1,6 +1,10 @@
 package com.noel.springsecurity.security;
 
 import com.noel.springsecurity.entities.User;
+import java.util.Collection;
+import java.util.Collections;
+import java.util.Map;
+import java.util.UUID;
 import lombok.Getter;
 import org.springframework.security.core.GrantedAuthority;
 import org.springframework.security.core.authority.SimpleGrantedAuthority;
@@ -8,11 +12,6 @@ import org.springframework.security.core.userdetails.UserDetails;
 import org.springframework.security.oauth2.core.oidc.OidcIdToken;
 import org.springframework.security.oauth2.core.oidc.OidcUserInfo;
 import org.springframework.security.oauth2.core.oidc.user.OidcUser;
-
-import java.util.Collection;
-import java.util.Collections;
-import java.util.Map;
-import java.util.UUID;
 
 @Getter
 public class UserPrincipal implements UserDetails, OidcUser {
@@ -45,7 +44,8 @@ public class UserPrincipal implements UserDetails, OidcUser {
     // --- UserDetails Implementation ---
     @Override
     public Collection<? extends GrantedAuthority> getAuthorities() {
-        return Collections.singletonList(new SimpleGrantedAuthority("ROLE_" + user.getRole().name()));
+        return Collections.singletonList(
+                new SimpleGrantedAuthority("ROLE_" + user.getRole().name()));
     }
 
     @Override
@@ -81,7 +81,6 @@ public class UserPrincipal implements UserDetails, OidcUser {
     public boolean isEnabled() {
         return user.isEnabled();
     }
-
 
     // --- OidcUser / OAuth2User Implementation ---
     @Override

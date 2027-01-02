@@ -5,13 +5,12 @@ import com.noel.springsecurity.enums.EOAuthProvider;
 import com.noel.springsecurity.enums.ERole;
 import com.noel.springsecurity.repositories.IUserRepository;
 import com.noel.springsecurity.security.oauth2.user.OAuth2UserInfo;
+import java.util.Optional;
 import lombok.RequiredArgsConstructor;
 import lombok.extern.slf4j.Slf4j;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 import org.springframework.util.StringUtils;
-
-import java.util.Optional;
 
 @Service
 @RequiredArgsConstructor
@@ -29,8 +28,8 @@ public class OAuth2UserHandler {
 
         Optional<User> userByEmail = userRepository.findByEmail(userInfo.getEmail());
         // Link a user, else create a new one
-        return userByEmail.map(user ->
-                        linkExistingAccount(user, provider, userInfo))
+        return userByEmail
+                .map(user -> linkExistingAccount(user, provider, userInfo))
                 .orElseGet(() -> registerNewUser(userInfo, provider));
     }
 

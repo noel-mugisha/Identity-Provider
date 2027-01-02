@@ -2,7 +2,6 @@ package com.noel.springsecurity.services;
 
 import com.noel.springsecurity.entities.RefreshToken;
 import com.noel.springsecurity.entities.User;
-
 import java.util.Optional;
 
 public interface IRefreshTokenService {

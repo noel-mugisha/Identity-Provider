@@ -7,13 +7,12 @@ import jakarta.servlet.FilterChain;
 import jakarta.servlet.ServletException;
 import jakarta.servlet.http.HttpServletRequest;
 import jakarta.servlet.http.HttpServletResponse;
+import java.io.IOException;
 import lombok.RequiredArgsConstructor;
 import org.springframework.lang.NonNull;
 import org.springframework.stereotype.Component;
 import org.springframework.web.filter.OncePerRequestFilter;
 import org.springframework.web.servlet.HandlerExceptionResolver;
-
-import java.io.IOException;
 
 @Component
 @RequiredArgsConstructor
@@ -26,13 +25,13 @@ public class RateLimitingFilter extends OncePerRequestFilter {
     protected void doFilterInternal(
             @NonNull HttpServletRequest request,
             @NonNull HttpServletResponse response,
-            @NonNull FilterChain filterChain
-    ) throws ServletException, IOException {
+            @NonNull FilterChain filterChain)
+            throws ServletException, IOException {
 
         // Only apply to Auth endpoints
         if (request.getRequestURI().startsWith("/api/v1/auth")) {
             // Identify the Client (IP Address)
-            String clientIp = getClientIp(request);
+            String clientIp = request.getRemoteAddr();
             // Get their bucket
             Bucket bucket = rateLimitingService.resolveBucket(clientIp);
             // Try to consume 1 token
@@ -41,24 +40,15 @@ public class RateLimitingFilter extends OncePerRequestFilter {
                 filterChain.doFilter(request, response);
             } else {
                 // Failure: Throw Exception (caught by GlobalExceptionHandler)
-                handlerExceptionResolver.resolveException(request, response, null,
+                handlerExceptionResolver.resolveException(
+                        request,
+                        response,
+                        null,
                         new RateLimitExceededException("Too many requests. Please try again later."));
             }
         } else {
             // Not an auth route? Just continue.
             filterChain.doFilter(request, response);
         }
-    }
-
-    /**
-     * Extracts the real IP address, handling proxies/load balancers.
-     */
-    private String getClientIp(HttpServletRequest request) {
-        String xfHeader = request.getHeader("X-Forwarded-For");
-        if (xfHeader == null) {
-            return request.getRemoteAddr();
-        }
-        // X-Forwarded-For: client, proxy1, proxy2
-        return xfHeader.split(",")[0];
     }
 }

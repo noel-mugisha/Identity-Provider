@@ -1,5 +1,10 @@
 package com.noel.springsecurity.services.impls;
 
+import static org.assertj.core.api.Assertions.assertThat;
+import static org.assertj.core.api.Assertions.assertThatThrownBy;
+import static org.mockito.ArgumentMatchers.any;
+import static org.mockito.Mockito.*;
+
 import com.noel.springsecurity.entities.MfaRecoveryCode;
 import com.noel.springsecurity.entities.User;
 import com.noel.springsecurity.exceptions.MfaAlreadyEnabledException;
@@ -13,6 +18,8 @@ import dev.samstevens.totp.qr.QrData;
 import dev.samstevens.totp.qr.QrGenerator;
 import dev.samstevens.totp.recovery.RecoveryCodeGenerator;
 import dev.samstevens.totp.secret.SecretGenerator;
+import java.util.List;
+import java.util.Optional;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.extension.ExtendWith;
@@ -24,26 +31,32 @@ import org.springframework.security.authentication.BadCredentialsException;
 import org.springframework.security.crypto.password.PasswordEncoder;
 import org.springframework.test.util.ReflectionTestUtils;
 
-import java.util.List;
-import java.util.Optional;
-
-import static org.assertj.core.api.Assertions.assertThat;
-import static org.assertj.core.api.Assertions.assertThatThrownBy;
-import static org.mockito.ArgumentMatchers.any;
-import static org.mockito.Mockito.*;
-
 @ExtendWith(MockitoExtension.class)
 class MfaServiceImplTest {
 
-    @Mock private SecretGenerator secretGenerator;
-    @Mock private QrGenerator qrGenerator;
-    @Mock private CodeVerifier codeVerifier;
-    @Mock private RecoveryCodeGenerator recoveryCodeGenerator;
-    @Mock private PasswordEncoder passwordEncoder;
-    @Mock private IUserRepository userRepository;
-    @Mock private IMfaRecoveryCodeRepository recoveryCodeRepository;
+    @Mock
+    private SecretGenerator secretGenerator;
 
-    @Captor private ArgumentCaptor<List<MfaRecoveryCode>> recoveryCodesCaptor;
+    @Mock
+    private QrGenerator qrGenerator;
+
+    @Mock
+    private CodeVerifier codeVerifier;
+
+    @Mock
+    private RecoveryCodeGenerator recoveryCodeGenerator;
+
+    @Mock
+    private PasswordEncoder passwordEncoder;
+
+    @Mock
+    private IUserRepository userRepository;
+
+    @Mock
+    private IMfaRecoveryCodeRepository recoveryCodeRepository;
+
+    @Captor
+    private ArgumentCaptor<List<MfaRecoveryCode>> recoveryCodesCaptor;
 
     private MfaServiceImpl mfaService;
     private User user;
@@ -51,9 +64,13 @@ class MfaServiceImplTest {
     @BeforeEach
     void setUp() {
         mfaService = new MfaServiceImpl(
-                secretGenerator, qrGenerator, codeVerifier, recoveryCodeGenerator,
-                passwordEncoder, userRepository, recoveryCodeRepository
-        );
+                secretGenerator,
+                qrGenerator,
+                codeVerifier,
+                recoveryCodeGenerator,
+                passwordEncoder,
+                userRepository,
+                recoveryCodeRepository);
         ReflectionTestUtils.setField(mfaService, "issuerName", "SpringSecurityApp");
 
         user = new User();
@@ -65,7 +82,7 @@ class MfaServiceImplTest {
     @Test
     void setupMfa_generatesAndPersistsANewSecret() throws QrGenerationException {
         when(secretGenerator.generate()).thenReturn("SECRET123");
-        when(qrGenerator.generate(any(QrData.class))).thenReturn(new byte[]{1, 2, 3});
+        when(qrGenerator.generate(any(QrData.class))).thenReturn(new byte[] {1, 2, 3});
         when(qrGenerator.getImageMimeType()).thenReturn("image/png");
 
         IMfaService.MfaSetupResult result = mfaService.setupMfa(user);
@@ -80,8 +97,7 @@ class MfaServiceImplTest {
     void setupMfa_blocksReSetupWhileMfaIsAlreadyActive() {
         user.setMfaEnabled(true);
 
-        assertThatThrownBy(() -> mfaService.setupMfa(user))
-                .isInstanceOf(MfaAlreadyEnabledException.class);
+        assertThatThrownBy(() -> mfaService.setupMfa(user)).isInstanceOf(MfaAlreadyEnabledException.class);
 
         verifyNoInteractions(secretGenerator, qrGenerator);
     }
@@ -90,8 +106,7 @@ class MfaServiceImplTest {
     void enableMfa_rejectsConfirmationIfSetupWasNeverStarted() {
         user.setMfaSecret(null);
 
-        assertThatThrownBy(() -> mfaService.enableMfa(user, "123456"))
-                .isInstanceOf(BadCredentialsException.class);
+        assertThatThrownBy(() -> mfaService.enableMfa(user, "123456")).isInstanceOf(BadCredentialsException.class);
     }
 
     @Test
@@ -99,8 +114,7 @@ class MfaServiceImplTest {
         user.setMfaSecret("SECRET123");
         when(codeVerifier.isValidCode("SECRET123", "000000")).thenReturn(false);
 
-        assertThatThrownBy(() -> mfaService.enableMfa(user, "000000"))
-                .isInstanceOf(BadCredentialsException.class);
+        assertThatThrownBy(() -> mfaService.enableMfa(user, "000000")).isInstanceOf(BadCredentialsException.class);
 
         verify(userRepository, never()).save(any());
     }
@@ -109,8 +123,7 @@ class MfaServiceImplTest {
     void enableMfa_turnsOnMfaAndIssuesHashedRecoveryCodes() {
         user.setMfaSecret("SECRET123");
         when(codeVerifier.isValidCode("SECRET123", "654321")).thenReturn(true);
-        when(recoveryCodeGenerator.generateCodes(10))
-                .thenReturn(new String[]{"aaaa-bbbb", "cccc-dddd"});
+        when(recoveryCodeGenerator.generateCodes(10)).thenReturn(new String[] {"aaaa-bbbb", "cccc-dddd"});
 
         List<String> displayed = mfaService.enableMfa(user, "654321");
 
@@ -130,16 +143,14 @@ class MfaServiceImplTest {
     void disableMfa_rejectsAnIncorrectPassword() {
         when(passwordEncoder.matches("wrong", "hashed-password")).thenReturn(false);
 
-        assertThatThrownBy(() -> mfaService.disableMfa(user, "wrong"))
-                .isInstanceOf(BadCredentialsException.class);
+        assertThatThrownBy(() -> mfaService.disableMfa(user, "wrong")).isInstanceOf(BadCredentialsException.class);
     }
 
     @Test
     void disableMfa_rejectsOAuthOnlyAccountsThatHaveNoPassword() {
         user.setPassword(null);
 
-        assertThatThrownBy(() -> mfaService.disableMfa(user, "anything"))
-                .isInstanceOf(BadCredentialsException.class);
+        assertThatThrownBy(() -> mfaService.disableMfa(user, "anything")).isInstanceOf(BadCredentialsException.class);
 
         verifyNoInteractions(passwordEncoder);
     }

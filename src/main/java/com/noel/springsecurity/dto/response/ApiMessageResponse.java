@@ -1,6 +1,3 @@
 package com.noel.springsecurity.dto.response;
 
-public record ApiMessageResponse(
-        String message
-) {
-}
+public record ApiMessageResponse(String message) {}

@@ -1,11 +1,18 @@
 package com.noel.springsecurity.services.impls;
 
+import static org.assertj.core.api.Assertions.assertThat;
+import static org.assertj.core.api.Assertions.assertThatThrownBy;
+import static org.mockito.ArgumentMatchers.any;
+import static org.mockito.Mockito.*;
+
 import com.noel.springsecurity.entities.RefreshToken;
 import com.noel.springsecurity.entities.User;
 import com.noel.springsecurity.exceptions.TokenRefreshException;
 import com.noel.springsecurity.repositories.IRefreshTokenRepository;
 import com.noel.springsecurity.security.jwt.JwtService;
 import com.noel.springsecurity.utils.TokenHashUtil;
+import java.time.LocalDateTime;
+import java.util.Optional;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.extension.ExtendWith;
@@ -14,19 +21,14 @@ import org.mockito.Mock;
 import org.mockito.junit.jupiter.MockitoExtension;
 import org.springframework.test.util.ReflectionTestUtils;
 
-import java.time.LocalDateTime;
-import java.util.Optional;
-
-import static org.assertj.core.api.Assertions.assertThat;
-import static org.assertj.core.api.Assertions.assertThatThrownBy;
-import static org.mockito.ArgumentMatchers.any;
-import static org.mockito.Mockito.*;
-
 @ExtendWith(MockitoExtension.class)
 class RefreshTokenServiceImplTest {
 
-    @Mock private IRefreshTokenRepository refreshTokenRepository;
-    @Mock private JwtService jwtService;
+    @Mock
+    private IRefreshTokenRepository refreshTokenRepository;
+
+    @Mock
+    private JwtService jwtService;
 
     private RefreshTokenServiceImpl refreshTokenService;
     private User user;
@@ -79,8 +81,7 @@ class RefreshTokenServiceImplTest {
         RefreshToken token = new RefreshToken();
         token.setExpiresAt(LocalDateTime.now().minusMinutes(1));
 
-        assertThatThrownBy(() -> refreshTokenService.verifyExpiration(token))
-                .isInstanceOf(TokenRefreshException.class);
+        assertThatThrownBy(() -> refreshTokenService.verifyExpiration(token)).isInstanceOf(TokenRefreshException.class);
 
         verify(refreshTokenRepository).delete(token);
     }

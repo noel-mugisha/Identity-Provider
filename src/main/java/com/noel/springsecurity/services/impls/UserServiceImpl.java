@@ -6,11 +6,10 @@ import com.noel.springsecurity.mappers.IUserMapper;
 import com.noel.springsecurity.repositories.IUserRepository;
 import com.noel.springsecurity.services.IUserService;
 import com.noel.springsecurity.utils.IAuthenticationFacade;
+import java.util.List;
 import lombok.RequiredArgsConstructor;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
-
-import java.util.List;
 
 @Service
 @RequiredArgsConstructor
@@ -29,9 +28,6 @@ public class UserServiceImpl implements IUserService {
     @Override
     @Transactional(readOnly = true)
     public List<UserDto> getAllUsers() {
-        return userRepository.findAll()
-                .stream()
-                .map(userMapper::toDto)
-                .toList();
+        return userRepository.findAll().stream().map(userMapper::toDto).toList();
     }
 }

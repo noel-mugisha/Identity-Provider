@@ -12,8 +12,6 @@ public class HealthController {
 
     @GetMapping
     public ResponseEntity<ApiMessageResponse> health() {
-        return ResponseEntity.ok(new ApiMessageResponse(
-                "Service is up and running...."
-        ));
+        return ResponseEntity.ok(new ApiMessageResponse("Service is up and running...."));
     }
 }

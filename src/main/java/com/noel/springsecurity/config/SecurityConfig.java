@@ -4,6 +4,7 @@ import com.noel.springsecurity.filters.JwtAuthenticationFilter;
 import com.noel.springsecurity.filters.RateLimitingFilter;
 import com.noel.springsecurity.security.CustomUserDetailsService;
 import com.noel.springsecurity.security.oauth2.*;
+import java.util.List;
 import lombok.RequiredArgsConstructor;
 import org.springframework.beans.factory.annotation.Value;
 import org.springframework.context.annotation.Bean;
@@ -27,8 +28,6 @@ import org.springframework.web.cors.CorsConfiguration;
 import org.springframework.web.cors.CorsConfigurationSource;
 import org.springframework.web.cors.UrlBasedCorsConfigurationSource;
 
-import java.util.List;
-
 @Configuration
 @EnableWebSecurity
 @EnableMethodSecurity
@@ -48,38 +47,33 @@ public class SecurityConfig {
 
     @Bean
     public SecurityFilterChain securityFilterChain(HttpSecurity http) throws Exception {
-        http
-                .csrf(AbstractHttpConfigurer::disable)
+        http.csrf(AbstractHttpConfigurer::disable)
                 .cors(cors -> cors.configurationSource(corsConfigurationSource()))
-                .sessionManagement(session ->
-                        session.sessionCreationPolicy(SessionCreationPolicy.STATELESS)
-                )
+                .sessionManagement(session -> session.sessionCreationPolicy(SessionCreationPolicy.STATELESS))
                 .authorizeHttpRequests(auth -> auth
                         // Public Endpoints
-                        .requestMatchers("/api/v1/auth/**").permitAll()
-                        .requestMatchers("/oauth2/**").permitAll() // Allow OAuth redirects
-                        .requestMatchers(WHITELIST).permitAll()
-                        .requestMatchers(SWAGGER_WHITELIST).permitAll()
+                        .requestMatchers("/api/v1/auth/**")
+                        .permitAll()
+                        .requestMatchers("/oauth2/**")
+                        .permitAll() // Allow OAuth redirects
+                        .requestMatchers(WHITELIST)
+                        .permitAll()
+                        .requestMatchers(SWAGGER_WHITELIST)
+                        .permitAll()
                         // Any other request requires authentication
-                        .anyRequest().authenticated()
-                )
+                        .anyRequest()
+                        .authenticated())
                 // OAuth2 Login Configuration
-                .oauth2Login(oauth2 -> oauth2
-                        .authorizationEndpoint(authorization -> authorization
+                .oauth2Login(oauth2 -> oauth2.authorizationEndpoint(authorization -> authorization
                                 .baseUri("/oauth2/authorization")
-                                .authorizationRequestRepository(cookieAuthorizationRequestRepository)
-                        )
-                        .redirectionEndpoint(redirection -> redirection
-                                .baseUri("/login/oauth2/code/*")
-                        )
-                        .userInfoEndpoint(userInfo -> userInfo
-                                .oidcUserService(customOidcUserService)  // For OIDC
-                                .userService(customOAuth2UserService) // For non-OIDC
-
-                        )
+                                .authorizationRequestRepository(cookieAuthorizationRequestRepository))
+                        .redirectionEndpoint(redirection -> redirection.baseUri("/login/oauth2/code/*"))
+                        .userInfoEndpoint(
+                                userInfo -> userInfo.oidcUserService(customOidcUserService) // For OIDC
+                                        .userService(customOAuth2UserService) // For non-OIDC
+                                )
                         .successHandler(oAuth2SuccessHandler)
-                        .failureHandler(oAuth2FailureHandler)
-                )
+                        .failureHandler(oAuth2FailureHandler))
                 .exceptionHandling(exc -> {
                     exc.authenticationEntryPoint(new HttpStatusEntryPoint(HttpStatus.UNAUTHORIZED));
                     exc.accessDeniedHandler(((request, response, accessDeniedException) ->
@@ -124,20 +118,17 @@ public class SecurityConfig {
     }
 
     private static final String[] SWAGGER_WHITELIST = {
-            "/v3/api-docs",
-            "/v3/api-docs.yaml",
-            "/v3/api-docs/**",
-            "/swagger-ui.html",
-            "/swagger-ui/index.html",
-            "/swagger-ui/**",
-            "/swagger-ui-oauth2-redirect.html",
-            "/swagger-resources/**",
-            "/actuator/health"
+        "/v3/api-docs",
+        "/v3/api-docs.yaml",
+        "/v3/api-docs/**",
+        "/swagger-ui.html",
+        "/swagger-ui/index.html",
+        "/swagger-ui/**",
+        "/swagger-ui-oauth2-redirect.html",
+        "/swagger-resources/**",
+        "/actuator/health"
     };
 
     // None-Swagger public endpoints will be added here
-    private static final String[] WHITELIST = {
-            "/actuator/health",
-            "/api/v1/health"
-    };
+    private static final String[] WHITELIST = {"/actuator/health", "/api/v1/health"};
 }

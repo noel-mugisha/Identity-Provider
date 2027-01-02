@@ -1,9 +1,9 @@
 package com.noel.springsecurity.services;
 
+import static org.assertj.core.api.Assertions.assertThat;
+
 import io.github.bucket4j.Bucket;
 import org.junit.jupiter.api.Test;
-
-import static org.assertj.core.api.Assertions.assertThat;
 
 class RateLimitingServiceTest {
 

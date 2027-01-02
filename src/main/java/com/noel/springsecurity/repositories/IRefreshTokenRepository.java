@@ -2,10 +2,9 @@ package com.noel.springsecurity.repositories;
 
 import com.noel.springsecurity.entities.RefreshToken;
 import com.noel.springsecurity.entities.User;
-import org.springframework.data.jpa.repository.JpaRepository;
-
 import java.util.Optional;
 import java.util.UUID;
+import org.springframework.data.jpa.repository.JpaRepository;
 
 public interface IRefreshTokenRepository extends JpaRepository<RefreshToken, UUID> {
     // Validation: Find the token by the hash we generated from the cookie
